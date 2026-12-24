@@ -6,10 +6,6 @@ with a fleet-wide MILP, passes every plan through a deterministic pre-trade risk
 to battery digital twins over MQTT, and lets traders interrogate each decision through a grounded LLM copilot.
 It runs fully serverless on AWS.
 
-[![25-second walkthrough](media/battery-fleet-trading-poster.jpg)](media/battery-fleet-trading.mp4)
-
-▶ **[Watch the 25-second teaser](media/battery-fleet-trading.mp4)** · **[Watch the 3-minute architecture walkthrough](media/battery-fleet-architecture-walkthrough.mp4)** (narrated, [captions](media/battery-fleet-architecture-walkthrough.srt))
-
 ![Architecture](diagrams/png/01-vpp-architecture.png)
 
 ## Results on real GB market data
