@@ -25,6 +25,12 @@ variable "github_repo" {
   default     = "noufasunkesula/battery-fleet-trading"
 }
 
+variable "github_oidc_sub_prefix" {
+  description = "Immutable OIDC subject prefix (owner@id/repo@id) GitHub issues for new repos; survives renames/transfers"
+  type        = string
+  default     = "repo:noufasunkesula@215297770/battery-fleet-trading@1509779659"
+}
+
 provider "aws" {
   region              = var.region
   profile             = "p1"
@@ -100,7 +106,7 @@ data "aws_iam_policy_document" "ci_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:ref:refs/heads/main"]
+      values   = ["${var.github_oidc_sub_prefix}:ref:refs/heads/main", "repo:${var.github_repo}:ref:refs/heads/main"]
     }
   }
 }
