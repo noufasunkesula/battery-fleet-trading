@@ -1,0 +1,49 @@
+{
+  "days": 245,
+  "fleet_mw": 290,
+  "fleet_mwh": 500,
+  "data_start": "2025-12-01",
+  "data_end": "2026-12-01",
+  "period": "2026-03-31 .. 2026-11-30",
+  "strategies": {
+    "persistence": {
+      "pnl_gbp": 4686624,
+      "gbp_per_mw_year": 24076,
+      "capture_rate": 0.544,
+      "cycles_per_day": 1.06,
+      "days_blocked_by_risk": 0,
+      "fleet_soh_end": 0.9809
+    },
+    "forecast_raw": {
+      "pnl_gbp": 4621061,
+      "gbp_per_mw_year": 23739,
+      "capture_rate": 0.536,
+      "cycles_per_day": 0.79,
+      "days_blocked_by_risk": 0,
+      "fleet_soh_end": 0.983
+    },
+    "forecast": {
+      "pnl_gbp": 5769491,
+      "gbp_per_mw_year": 29639,
+      "capture_rate": 0.669,
+      "cycles_per_day": 1.26,
+      "days_blocked_by_risk": 0,
+      "fleet_soh_end": 0.9796
+    },
+    "perfect": {
+      "pnl_gbp": 8620398,
+      "gbp_per_mw_year": 44285,
+      "capture_rate": 1.0,
+      "cycles_per_day": 1.05,
+      "days_blocked_by_risk": 0,
+      "fleet_soh_end": 0.981
+    }
+  },
+  "forecast": {
+    "mae_p50": 26.72,
+    "mae_persistence": 30.32,
+    "skill_vs_persistence": 0.119,
+    "p10_p90_coverage_raw": 0.492,
+    "p10_p90_coverage": 0.791
+  }
+}

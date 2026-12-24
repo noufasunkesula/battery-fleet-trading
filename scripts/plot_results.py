@@ -19,7 +19,7 @@ import pandas as pd  # noqa: E402
 
 from vpp.assets import default_fleet  # noqa: E402
 from vpp.data import load_prices  # noqa: E402
-from vpp.forecast import QuantileForecaster  # noqa: E402
+from vpp.forecast import QuantileForecaster, spread_calibrate  # noqa: E402
 from vpp.optimize import optimise_fleet  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -33,6 +33,7 @@ plt.rcParams.update({"font.family": "DejaVu Sans", "text.color": TXT, "axes.labe
 
 
 def _style(ax):
+    ax.set_axisbelow(True)
     ax.grid(axis="y", color=GRID, lw=1)
     for s in ("top", "right", "left"):
         ax.spines[s].set_visible(False)
@@ -56,57 +57,59 @@ def cumulative(summary: dict) -> None:
         last = yv
         st = summary["strategies"][k]
         ax.annotate(f"{NAMES[k]}\n£{v:.2f}M · £{st['gbp_per_mw_year']:,}/MW/yr",
-                    (df["day"].iloc[-1], v), xytext=(df["day"].iloc[-1] + pd.Timedelta(days=4), yv),
-                    color=TXT, fontsize=10, va="center")
-    ax.set_xlim(df["day"].iloc[0], df["day"].iloc[-1] + pd.Timedelta(days=75))
+                    (df["day"].iloc[-1], v), xytext=(df["day"].iloc[-1] + pd.Timedelta(days=5), yv),
+                    color=TXT, fontsize=10, va="center", annotation_clip=False)
+    ax.set_xlim(df["day"].iloc[0], df["day"].iloc[-1])
     ax.set_ylabel("Cumulative fleet P&L (£M, before wear)")
     fs = summary["forecast"]
     fig.text(0.06, 0.95, "290 MW / 500 MWh battery fleet trading real GB wholesale prices",
              fontsize=17, fontweight="bold", color=TXT)
-    fig.text(0.06, 0.905, f"Walk-forward backtest {summary['period']} · forecast captures "
-             f"{summary['strategies']['forecast']['capture_rate'] * 100:.0f}% of perfect foresight · "
-             f"forecast MAE £{fs['mae_p50']}/MWh vs persistence £{fs['mae_persistence']}/MWh",
+    up = summary["strategies"]["forecast"]["pnl_gbp"] / summary["strategies"]["persistence"]["pnl_gbp"] - 1
+    fig.text(0.06, 0.905, f"Walk-forward backtest, {summary['days']} days · forecast strategy captures "
+             f"{summary['strategies']['forecast']['capture_rate'] * 100:.0f}% of perfect foresight, "
+             f"{up * 100:+.0f}% vs. persistence · MAE £{fs['mae_p50']} vs £{fs['mae_persistence']}/MWh",
              fontsize=11, color=SUB)
-    fig.subplots_adjust(top=0.85, left=0.07, right=0.98, bottom=0.08)
+    fig.subplots_adjust(top=0.85, left=0.07, right=0.80, bottom=0.08)
     fig.savefig(MEDIA / "results-cumulative-pnl.png", facecolor=BG)
     plt.close(fig)
 
 
 def sample_day() -> None:
     df = pd.read_csv(RES / "daily.csv", parse_dates=["day"])
-    day = pd.Timestamp(df.loc[df["spread"].idxmax(), "day"]).tz_localize("UTC")
+    day = pd.Timestamp(df.loc[df["forecast_pnl"].idxmax(), "day"]).tz_localize("UTC")   # best day of the live strategy
     prices = load_prices(pd.Timestamp(summary_start()).date(), pd.Timestamp(summary_end()).date())
     hist = prices[prices.index < day]
     actual = prices[(prices.index >= day) & (prices.index < day + pd.Timedelta(days=1))]
     fc = QuantileForecaster().fit(hist).predict_day(hist, day)
     fleet = default_fleet()
-    sched = optimise_fleet(fc["p50"].to_numpy(), fleet, grid_cap_mw=250)
+    plan = spread_calibrate(fc["p50"].to_numpy(), hist.to_numpy())
+    sched = optimise_fleet(plan, fleet, grid_cap_mw=250)
     t = np.arange(48) / 2
 
     fig, (a1, a2) = plt.subplots(2, 1, figsize=(12, 7.4), dpi=200, sharex=True, gridspec_kw={"height_ratios": [3, 2]})
     for a in (a1, a2):
         _style(a)
     a1.fill_between(t, fc["p10"], fc["p90"], color=C["forecast"], alpha=0.22, lw=0)
-    a1.plot(t, fc["p50"], color=C["forecast"], lw=2)
+    a1.plot(t, plan, color=C["forecast"], lw=2)
     a1.plot(t, actual.to_numpy(), color=TXT, lw=2)
     a1.annotate("Actual price", (t[-1], actual.iloc[-1]), xytext=(4, 0), textcoords="offset points", color=TXT,
                 fontsize=10, va="center")
-    a1.annotate("Forecast P50\n(band = P10–P90)", (t[-1], fc["p50"].iloc[-1]), xytext=(4, -18), textcoords="offset points",
+    a1.annotate("Plan price\n(calibrated P50;\nband = P10–P90)", (t[-1], plan[-1]), xytext=(4, -18), textcoords="offset points",
                 color=SUB, fontsize=10, va="center")
     a1.set_ylabel("£/MWh")
     net = sched.net
     a2.bar(t, np.where(net > 0, net, 0), width=0.42, color=C["perfect"], align="edge")
     a2.bar(t, np.where(net < 0, net, 0), width=0.42, color=C["persistence"], align="edge")
     a2.axhline(0, color=SUB, lw=1)
-    a2.text(0.2, net.max() * 0.85 if net.max() > 0 else 50, "Discharge / sell", color=TXT, fontsize=10)
-    a2.text(0.2, net.min() * 0.85 if net.min() < 0 else -50, "Charge / buy", color=TXT, fontsize=10)
+    a2.text(24.3, max(net.max(), 50) * 0.6, "Discharge /\nsell", color=TXT, fontsize=10, va="center")
+    a2.text(24.3, min(net.min(), -50) * 0.6, "Charge /\nbuy", color=TXT, fontsize=10, va="center")
     a2.set_ylabel("Fleet net MW")
     a2.set_xlabel("Hour of day (UTC)")
     a2.set_xlim(0, 26.5)
     a2.set_xticks(range(0, 25, 3))
-    fig.text(0.06, 0.955, f"Most volatile day in the backtest: {day:%d %b %Y}", fontsize=17, fontweight="bold")
-    fig.text(0.06, 0.92, "The optimiser plans on the day-ahead P50 forecast: charge into the trough, discharge into the "
-             "evening peak, within power, SoC, cycle and grid limits", fontsize=11, color=SUB)
+    fig.text(0.06, 0.955, f"One trading day, {day:%d %b %Y}: plan vs. reality", fontsize=17, fontweight="bold")
+    fig.text(0.06, 0.92, "Day-ahead plan from the calibrated forecast: charge in the troughs, discharge into the peaks, "
+             "within power, SoC, cycle and grid limits", fontsize=11, color=SUB)
     fig.subplots_adjust(top=0.88, left=0.08, right=0.98, bottom=0.08, hspace=0.08)
     fig.savefig(MEDIA / "results-sample-day.png", facecolor=BG)
     plt.close(fig)

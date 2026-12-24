@@ -226,7 +226,7 @@ def decision_loop():
                 (f"{st['forecast']['capture_rate'] * 100:.0f}%", "capture vs. perfect foresight"),
                 (f"{up * 100:+.0f}%", "P&L vs. persistence baseline"),
                 (f"{st['forecast']['cycles_per_day']}", "cycles / day (wear-aware)"),
-                (f"{s['forecast']['p10_p90_coverage'] * 100:.0f}%", "P10–P90 coverage (target 80%)")]
+                (f"{s['forecast']['p10_p90_coverage'] * 100:.0f}%", "P10–P90 coverage, conformal (target 80%)")]
     kw = 1824 / len(kpis)
     for i, (v, lbl) in enumerate(kpis):
         p.text(v, 48 + i * kw, 860, kw, 70, size=48, bold=True, color=HERO, align="center")

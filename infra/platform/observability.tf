@@ -90,22 +90,22 @@ resource "aws_cloudwatch_dashboard" "vpp" {
   dashboard_body = jsonencode({
     widgets = [
       { type = "metric", x = 0, y = 0, width = 8, height = 6, properties = {
-        title = "Expected value of plan (GBP)", region = data.aws_region.current.region, stat = "Average", period = 1800,
+        title = "Expected value of plan (GBP)", region = data.aws_region.current.region, stat = "Average", period = 300,
       metrics = [["VPP", "ExpectedValueGBP"]] } },
       { type = "metric", x = 8, y = 0, width = 8, height = 6, properties = {
-        title = "Fleet net position (MW, + = export)", region = data.aws_region.current.region, stat = "Average", period = 1800,
+        title = "Fleet net position (MW, + = export)", region = data.aws_region.current.region, stat = "Average", period = 300,
       metrics = [["VPP", "FleetNetMW"]] } },
       { type = "metric", x = 16, y = 0, width = 8, height = 6, properties = {
-        title = "Fleet stored energy (MWh)", region = data.aws_region.current.region, stat = "Average", period = 1800,
+        title = "Fleet stored energy (MWh)", region = data.aws_region.current.region, stat = "Average", period = 300,
       metrics = [["VPP", "FleetSoCMWh"]] } },
       { type = "metric", x = 0, y = 6, width = 8, height = 6, properties = {
-        title = "Market data age (min)", region = data.aws_region.current.region, stat = "Maximum", period = 1800,
+        title = "Market data age (min)", region = data.aws_region.current.region, stat = "Maximum", period = 300,
       metrics = [["VPP", "MarketDataAgeMinutes"]] } },
       { type = "metric", x = 8, y = 6, width = 8, height = 6, properties = {
-        title = "Risk gate (1 = approved)", region = data.aws_region.current.region, stat = "Minimum", period = 1800,
+        title = "Risk gate (1 = approved)", region = data.aws_region.current.region, stat = "Minimum", period = 300,
       metrics = [["VPP", "RiskApproved"]] } },
       { type = "metric", x = 16, y = 6, width = 8, height = 6, properties = {
-        title = "Trading loop executions", region = data.aws_region.current.region, stat = "Sum", period = 1800,
+        title = "Trading loop executions", region = data.aws_region.current.region, stat = "Sum", period = 300,
         metrics = [["AWS/States", "ExecutionsSucceeded", "StateMachineArn", aws_sfn_state_machine.loop.arn],
       ["AWS/States", "ExecutionsFailed", "StateMachineArn", aws_sfn_state_machine.loop.arn]] } },
     ]

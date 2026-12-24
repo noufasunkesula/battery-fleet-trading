@@ -10,7 +10,25 @@ It runs fully serverless on AWS.
 
 ## Results on real GB market data
 
-<!-- RESULTS -->
+Walk-forward backtest, 245 days (2026-03-31 .. 2026-11-30), a 290 MW / 500 MWh fleet, real Elexon prices, no look-ahead.
+
+| Strategy | £/MW/yr | Capture vs. perfect | Cycles/day | Fleet SoH at end |
+|---|---|---|---|---|
+| Perfect foresight (ceiling) | £44,285 | 100% | 1.05 | 98.10% |
+| **Calibrated quantile forecast + MILP** | £29,639 | 67% | 1.26 | 97.96% |
+| Raw P50 forecast + MILP | £23,739 | 54% | 0.79 | 98.30% |
+| Persistence (yesterday) + MILP | £24,076 | 54% | 1.06 | 98.09% |
+
+- The production strategy earns **+23% more than the persistence baseline** and captures **67%** of the perfect-foresight ceiling.
+- Forecast MAE **£26.72/MWh** vs. £30.32 for persistence (12% skill).
+- **A lesson from the data:** a better forecast is not automatically a better trade. The raw P50 had lower error but *lower* P&L, because quantile regression shrinks the intraday spread and the optimiser stops seeing arbitrage. Rescaling the forecast's shape to realised volatility fixed it.
+- Conformal recalibration lifts P10–P90 coverage from 49% to **79%** (target 80%), so the risk gate's uncertainty band is honest.
+- **Known limitation:** day-ahead forecasts miss scarcity spikes (e.g. a £560/MWh evening). Intraday re-optimisation and balancing-market signals are the next step.
+- P&L is wholesale arbitrage before wear cost; degradation is priced inside the optimiser and tracked as state of health.
+
+**Live on AWS:** every execution runs Ingest → Plan → RiskGate → Dispatch in ~20 s.
+
+![Live execution](media/live-step-functions-execution.jpg)
 
 ![Cumulative P&L](media/results-cumulative-pnl.png)
 ![Sample day](media/results-sample-day.png)
