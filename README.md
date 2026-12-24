@@ -8,7 +8,7 @@ It runs fully serverless on AWS.
 
 [![25-second walkthrough](media/battery-fleet-trading-poster.jpg)](media/battery-fleet-trading.mp4)
 
-▶ **[Watch the 25-second walkthrough](media/battery-fleet-trading.mp4)** (narrated)
+▶ **[Watch the 25-second teaser](media/battery-fleet-trading.mp4)** · **[Watch the 3-minute architecture walkthrough](media/battery-fleet-architecture-walkthrough.mp4)** (narrated, [captions](media/battery-fleet-architecture-walkthrough.srt))
 
 ![Architecture](diagrams/png/01-vpp-architecture.png)
 
