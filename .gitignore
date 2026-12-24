@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+data/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+.secrets/
+*.pem
+results/forecasts_*.parquet
+results/run.log

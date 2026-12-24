@@ -1,0 +1,115 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    name: engine (lint, tests, optimiser regression)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt pytest ruff boto3
+      - name: ruff
+        run: ruff check vpp services tests --select E,F,W,I,B --line-length 130
+      - name: unit tests
+        run: pytest -q tests
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+      - name: fmt
+        run: terraform fmt -check -recursive infra
+      - name: validate
+        run: |
+          for d in infra/bootstrap infra/platform; do
+            terraform -chdir=$d init -backend=false -input=false
+            terraform -chdir=$d validate
+          done
+      - uses: terraform-linters/setup-tflint@v6
+      - run: tflint --recursive --chdir infra
+
+  iac-security:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: checkov
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: infra
+          framework: terraform
+          soft_fail: true
+          output_format: cli,sarif
+          output_file_path: console,checkov.sarif
+      - name: trivy config
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: "0"
+          format: sarif
+          output: trivy-config.sarif
+      - uses: github/codeql-action/upload-sarif@v4
+        if: always()
+        with:
+          sarif_file: trivy-config.sarif
+          category: trivy-config
+
+  image:
+    name: image (build, scan${{ github.ref == 'refs/heads/main' && vars.AWS_CI_ROLE_ARN != '' && ', push' || '' }})
+    runs-on: ubuntu-24.04-arm
+    needs: [engine]
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: build (arm64, Lambda base)
+        run: docker build -t vpp-engine:${{ github.sha }} .
+      - name: trivy image scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: vpp-engine:${{ github.sha }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: AWS credentials (OIDC, no stored keys)
+        if: github.ref == 'refs/heads/main' && vars.AWS_CI_ROLE_ARN != ''
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_CI_ROLE_ARN }}
+          aws-region: ap-south-1
+      - name: push to ECR (immutable tag = commit sha)
+        if: github.ref == 'refs/heads/main' && vars.AWS_CI_ROLE_ARN != ''
+        run: |
+          REG=$(echo "${{ vars.ECR_REPOSITORY_URL }}" | cut -d/ -f1)
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$REG"
+          docker tag vpp-engine:${{ github.sha }} "${{ vars.ECR_REPOSITORY_URL }}:${{ github.sha }}"
+          docker push "${{ vars.ECR_REPOSITORY_URL }}:${{ github.sha }}"
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: gitleaks (full history)
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.3 \
+            git /repo --redact --verbose --exit-code 1
