@@ -68,6 +68,7 @@ jobs:
           output: trivy-config.sarif
       - uses: github/codeql-action/upload-sarif@v4
         if: always()
+        continue-on-error: true   # code scanning needs a public repo (or GHAS) - findings still print above
         with:
           sarif_file: trivy-config.sarif
           category: trivy-config

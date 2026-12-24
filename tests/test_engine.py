@@ -98,3 +98,13 @@ def test_conformal_band_needs_history_and_covers():
     lo, hi = conformal_band(p50, res)
     cov = np.mean((rng.normal(0, 10, 10000)[:, None] >= lo[0]) & (rng.normal(0, 10, 10000)[:, None] <= hi[0]))
     assert 0.7 < cov < 0.9
+
+
+def test_forecast_with_partially_observed_day():
+    """Live runs: history ends mid-day; forecasting today and tomorrow must still yield 48 periods each."""
+    idx = pd.date_range("2026-01-01", periods=SPD * 20 + 17, freq="30min", tz="UTC")
+    p = pd.Series(50 + 10 * np.sin(np.arange(len(idx)) / 7.6), index=idx)
+    m = QuantileForecaster(max_iter=30).fit(p)
+    today = idx[-1].floor("D")
+    assert len(m.predict_day(p, today)) == SPD
+    assert len(m.predict_day(p, today + pd.Timedelta(days=1))) == SPD

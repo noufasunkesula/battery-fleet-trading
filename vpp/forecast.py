@@ -49,6 +49,7 @@ class QuantileForecaster:
     def predict_day(self, history: pd.Series, day: pd.Timestamp) -> pd.DataFrame:
         """Forecast the 48 periods of `day` using `history` (must end before `day`)."""
         idx = pd.date_range(day, periods=SPD, freq="30min", tz=history.index.tz)
+        history = history[history.index < idx[0]]          # live: today may be partially observed
         ext = pd.concat([history, pd.Series(np.nan, index=idx)])
         X = _features(ext).loc[idx]
         out = pd.DataFrame({f"p{int(q * 100)}": m.predict(X) for q, m in self.models.items()}, index=idx)
